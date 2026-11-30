@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
 import Image from 'next/image';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -24,6 +24,8 @@ interface ClickableImageProps {
   initialIndex?: number;
 }
 
+const emptySubscribe = () => () => {};
+
 export default function ClickableImage({
   src,
   alt,
@@ -36,7 +38,11 @@ export default function ClickableImage({
   initialIndex = 0,
 }: ClickableImageProps) {
   const [isOpen, setIsOpen] = useState(false);
-  const [mounted, setMounted] = useState(false);
+  const mounted = useSyncExternalStore(
+    emptySubscribe,
+    () => true,
+    () => false
+  );
   const [activeIndex, setActiveIndex] = useState(initialIndex);
   const [zoomed, setZoomed] = useState(false);
 
@@ -44,10 +50,6 @@ export default function ClickableImage({
     gallery && gallery.length > 0 ? gallery : [{ src, alt, caption }];
   const current = items[activeIndex] || items[0];
   const hasMultiple = items.length > 1;
-
-  useEffect(() => {
-    setMounted(true);
-  }, []);
 
   const openModal = () => {
     setActiveIndex(initialIndex);
@@ -78,9 +80,18 @@ export default function ClickableImage({
     document.body.style.overflow = 'hidden';
 
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') closeModal();
-      if (hasMultiple && e.key === 'ArrowLeft') showPrev();
-      if (hasMultiple && e.key === 'ArrowRight') showNext();
+      if (e.key === 'Escape') {
+        setIsOpen(false);
+        setZoomed(false);
+      }
+      if (hasMultiple && e.key === 'ArrowLeft') {
+        setZoomed(false);
+        setActiveIndex((prev) => (prev - 1 + items.length) % items.length);
+      }
+      if (hasMultiple && e.key === 'ArrowRight') {
+        setZoomed(false);
+        setActiveIndex((prev) => (prev + 1) % items.length);
+      }
     };
     window.addEventListener('keydown', onKeyDown);
 
