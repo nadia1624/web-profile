@@ -1,12 +1,24 @@
 import { notFound } from 'next/navigation';
 import Link from 'next/link';
 import Image from 'next/image';
-import { getProjectBySlug } from '@/actions/project';
+import ClickableImage from '@/components/ClickableImage';
+import { getProjectBySlug, getProjects } from '@/actions/project';
 import { FadeIn, ScrollReveal } from '@/components/MotionWrappers';
 import { ArrowLeft, Github, ExternalLink, Calendar, User, Tag, Sparkles, LayoutGrid, FileText, CheckCircle } from 'lucide-react';
 import type { Metadata } from 'next';
 
 export const revalidate = 60; // ISR: revalidate every 60 seconds
+
+export async function generateStaticParams() {
+  try {
+    const projects = await getProjects();
+    return projects.map((project: { slug: string }) => ({
+      slug: project.slug,
+    }));
+  } catch {
+    return [];
+  }
+}
 
 interface PageProps {
   params: Promise<{ slug: string }>;
@@ -68,15 +80,15 @@ export default async function ProjectDetailPage({ params }: PageProps) {
               className="object-cover opacity-30 blur-sm scale-105 pointer-events-none"
             />
             <div className="absolute inset-0 bg-gradient-to-t from-background via-background/40 to-transparent z-10" />
-            <div className="relative z-20 w-full max-w-5xl px-6 aspect-video max-h-[70%] rounded-2xl overflow-hidden border border-border shadow-2xl">
-              <Image
-                src={project.thumbnail}
-                alt={project.title}
-                fill
-                priority
-                className="object-cover"
-              />
-            </div>
+            <ClickableImage
+              src={project.thumbnail}
+              alt={project.title}
+              caption={project.title}
+              priority
+              sizes="(max-width: 1024px) 100vw, 1024px"
+              containerClassName="relative z-20 w-full max-w-5xl px-6 aspect-video max-h-[70%] rounded-2xl overflow-hidden border border-border shadow-2xl"
+              className="object-cover"
+            />
           </>
         ) : (
           <div className="text-muted-foreground flex flex-col items-center justify-center">
@@ -270,14 +282,13 @@ export default async function ProjectDetailPage({ params }: PageProps) {
                 {caseStudy.bpmn && typeof caseStudy.bpmn === 'string' && caseStudy.bpmn.trim() !== '' && (
                   <div className="mt-6 rounded-2xl overflow-hidden border border-border bg-secondary/40 p-6 flex flex-col items-center">
                     <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground mb-4">BPMN 2.0 Business Process Diagram</span>
-                    <div className="relative w-full aspect-video max-h-[380px]">
-                      <Image
-                        src={caseStudy.bpmn}
-                        alt="BPMN Diagram"
-                        fill
-                        className="object-contain"
-                      />
-                    </div>
+                    <ClickableImage
+                      src={caseStudy.bpmn}
+                      alt="BPMN Diagram"
+                      caption="BPMN 2.0 Business Process Diagram"
+                      containerClassName="relative w-full aspect-video max-h-[380px] rounded-xl overflow-hidden"
+                      className="object-contain"
+                    />
                   </div>
                 )}
               </ScrollReveal>
@@ -296,14 +307,13 @@ export default async function ProjectDetailPage({ params }: PageProps) {
                 {caseStudy.uml && typeof caseStudy.uml === 'string' && caseStudy.uml.trim() !== '' && (
                   <div className="rounded-2xl overflow-hidden border border-border bg-secondary/40 p-6 flex flex-col items-center">
                     <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground mb-4">UML Notations Diagram</span>
-                    <div className="relative w-full aspect-video max-h-[380px]">
-                      <Image
-                        src={caseStudy.uml}
-                        alt="UML Diagram"
-                        fill
-                        className="object-contain"
-                      />
-                    </div>
+                    <ClickableImage
+                      src={caseStudy.uml}
+                      alt="UML Diagram"
+                      caption="UML Notations Diagram"
+                      containerClassName="relative w-full aspect-video max-h-[380px] rounded-xl overflow-hidden"
+                      className="object-contain"
+                    />
                   </div>
                 )}
               </ScrollReveal>
@@ -319,14 +329,13 @@ export default async function ProjectDetailPage({ params }: PageProps) {
                     <h3 className="text-lg font-bold font-heading text-foreground">UI/UX Design</h3>
                     {isImageUrl(caseStudy.uiUxDesign) ? (
                       <div className="rounded-2xl overflow-hidden border border-border bg-secondary/40 p-4 flex flex-col items-center">
-                        <div className="relative w-full aspect-video max-h-[220px]">
-                          <Image
-                            src={caseStudy.uiUxDesign}
-                            alt="UI/UX Design"
-                            fill
-                            className="object-contain"
-                          />
-                        </div>
+                        <ClickableImage
+                          src={caseStudy.uiUxDesign}
+                          alt="UI/UX Design"
+                          caption="UI/UX Design"
+                          containerClassName="relative w-full aspect-video max-h-[220px] rounded-xl overflow-hidden"
+                          className="object-contain"
+                        />
                       </div>
                     ) : (
                       <p className="text-sm text-muted-foreground leading-relaxed">{caseStudy.uiUxDesign}</p>
@@ -338,14 +347,13 @@ export default async function ProjectDetailPage({ params }: PageProps) {
                     <h3 className="text-lg font-bold font-heading text-foreground">Database ERD Schema</h3>
                     {isImageUrl(caseStudy.databaseDesign) ? (
                       <div className="rounded-2xl overflow-hidden border border-border bg-secondary/40 p-4 flex flex-col items-center">
-                        <div className="relative w-full aspect-video max-h-[220px]">
-                          <Image
-                            src={caseStudy.databaseDesign}
-                            alt="Database Diagram"
-                            fill
-                            className="object-contain"
-                          />
-                        </div>
+                        <ClickableImage
+                          src={caseStudy.databaseDesign}
+                          alt="Database Diagram"
+                          caption="Database ERD Schema"
+                          containerClassName="relative w-full aspect-video max-h-[220px] rounded-xl overflow-hidden"
+                          className="object-contain"
+                        />
                       </div>
                     ) : (
                       <p className="text-sm text-muted-foreground leading-relaxed">{caseStudy.databaseDesign}</p>
@@ -388,14 +396,20 @@ export default async function ProjectDetailPage({ params }: PageProps) {
                 <h3 className="text-lg font-bold font-heading text-foreground">Application Screenshots</h3>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                   {caseStudy.applicationScreenshots.map((scr: string, sIdx: number) => (
-                    <div key={sIdx} className="rounded-2xl overflow-hidden border border-border bg-secondary aspect-video relative group">
-                      <Image
-                        src={scr}
-                        alt={`Screenshot ${sIdx + 1}`}
-                        fill
-                        className="object-cover transition-transform duration-500 group-hover:scale-102"
-                      />
-                    </div>
+                    <ClickableImage
+                      key={sIdx}
+                      src={scr}
+                      alt={`Screenshot ${sIdx + 1}`}
+                      caption={`${project.title} — Screenshot ${sIdx + 1}`}
+                      gallery={caseStudy.applicationScreenshots.map((itemSrc: string, idx: number) => ({
+                        src: itemSrc,
+                        alt: `Screenshot ${idx + 1}`,
+                        caption: `${project.title} — Screenshot ${idx + 1}`,
+                      }))}
+                      initialIndex={sIdx}
+                      containerClassName="rounded-2xl overflow-hidden border border-border bg-secondary aspect-video relative group"
+                      className="object-cover transition-transform duration-500 group-hover:scale-102"
+                    />
                   ))}
                 </div>
               </ScrollReveal>

@@ -1,5 +1,6 @@
 'use server';
 
+import { revalidatePath } from 'next/cache';
 import { prisma } from '@/lib/prisma';
 import { getCurrentAdmin } from './auth';
 import { sanitizeImageUrl } from '@/lib/cloudinary';
@@ -35,6 +36,8 @@ export async function updateProfile(data: {
   githubUrl?: string | null;
   instagramUrl?: string | null;
   cvUrl?: string | null;
+  isAvailableForWork?: boolean;
+  availabilityText?: string;
 }) {
   const admin = await getCurrentAdmin();
   if (!admin) {
@@ -72,8 +75,12 @@ export async function updateProfile(data: {
           githubUrl: data.githubUrl,
           instagramUrl: data.instagramUrl,
           cvUrl: finalCv,
+          ...(data.isAvailableForWork !== undefined ? { isAvailableForWork: data.isAvailableForWork } : {}),
+          ...(data.availabilityText !== undefined ? { availabilityText: data.availabilityText } : {}),
         },
       });
+      revalidatePath('/');
+      revalidatePath('/about');
       return { success: true, data: JSON.parse(JSON.stringify(updated)) };
     } else {
       const finalImage = await sanitizeImageUrl(data.profileImage, 'portfolio/profile');

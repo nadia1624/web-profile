@@ -2,18 +2,27 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { getProfile } from '@/actions/profile';
 import { getFeaturedProjects } from '@/actions/project';
+import { prisma } from '@/lib/prisma';
 import TypingText from '@/components/TypingText';
 import { FadeIn, FadeInLeft, FadeInRight, StaggerContainer, StaggerItem, HoverScale, ScrollReveal } from '@/components/MotionWrappers';
 import SkillsSection from '@/components/SkillsSection';
 import TechStackSection from '@/components/TechStackSection';
 import ProfileCard from '@/components/ProfileCard';
-import { ArrowRight, FolderKanban, Calendar, Sparkles, Mail, Github, Linkedin, Send } from 'lucide-react';
+import { ArrowRight, FolderKanban, Calendar, Sparkles, Mail, Github, Linkedin, Send, Award, Briefcase, GraduationCap } from 'lucide-react';
 
 export const revalidate = 60; // ISR: revalidate every 60 seconds
 
 export default async function HomePage() {
-  const profile = await getProfile();
-  const featuredProjects = await getFeaturedProjects(3);
+  const [profile, featuredProjects, projectsCount, experiencesCount, certsCount] = await Promise.all([
+    getProfile(),
+    getFeaturedProjects(3),
+    prisma.project.count().catch(() => 0),
+    prisma.experience.count().catch(() => 0),
+    prisma.certification.count().catch(() => 0),
+  ]);
+
+  const isAvailableForWork = profile?.isAvailableForWork ?? true;
+  const availabilityText = profile?.availabilityText || 'Open for System Analyst & Web Dev Roles';
 
   const name = profile?.name || 'Nadia Deari Hanifah';
   const headline = profile?.headline || 'Information Systems Graduate & IT System Analyst';
@@ -40,10 +49,21 @@ export default async function HomePage() {
         <div className="grid grid-cols-1 md:grid-cols-12 gap-12 items-center w-full z-10">
           {/* Hero Left Column */}
           <div className="md:col-span-7 flex flex-col items-start text-left">
+            {isAvailableForWork && (
+              <FadeInLeft delay={0.1}>
+                <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-emerald-500/10 border border-emerald-500/25 text-emerald-500 light:text-emerald-700 text-xs font-semibold mb-5">
+                  <span className="relative flex h-2 w-2">
+                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
+                    <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500" />
+                  </span>
+                  {availabilityText}
+                </div>
+              </FadeInLeft>
+            )}
 
             <FadeInLeft delay={0.2}>
               <h1 className="text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight font-heading text-foreground leading-tight">
-                Hi, I'm <span className="text-transparent bg-clip-text bg-gradient-to-r from-purple-400 via-violet-400 to-indigo-500">{name}</span>
+                Hi, I&apos;m <span className="text-transparent bg-clip-text bg-gradient-to-r from-[var(--theme-400)] via-[var(--primary)] to-[var(--secondary-glow)]">{name}</span>
               </h1>
             </FadeInLeft>
 
@@ -96,6 +116,50 @@ export default async function HomePage() {
             </FadeInRight>
           </div>
         </div>
+      </section>
+
+      {/* 1.5 IMPACT & ACHIEVEMENT STRIP */}
+      <section className="w-full px-6 max-w-7xl mx-auto pb-8">
+        <ScrollReveal>
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+            <div className="glass-panel rounded-2xl border border-border p-5 flex items-center gap-4">
+              <div className="p-3 rounded-xl bg-purple-500/10 text-purple-500 border border-purple-500/20 shrink-0">
+                <GraduationCap className="w-5 h-5" />
+              </div>
+              <div>
+                <p className="text-xl sm:text-2xl font-extrabold font-heading text-foreground">3.86</p>
+                <p className="text-[11px] font-medium text-muted-foreground">GPA / 4.00 Scale</p>
+              </div>
+            </div>
+            <div className="glass-panel rounded-2xl border border-border p-5 flex items-center gap-4">
+              <div className="p-3 rounded-xl bg-blue-500/10 text-blue-500 border border-blue-500/20 shrink-0">
+                <FolderKanban className="w-5 h-5" />
+              </div>
+              <div>
+                <p className="text-xl sm:text-2xl font-extrabold font-heading text-foreground">{projectsCount}+</p>
+                <p className="text-[11px] font-medium text-muted-foreground">Projects &amp; Case Studies</p>
+              </div>
+            </div>
+            <div className="glass-panel rounded-2xl border border-border p-5 flex items-center gap-4">
+              <div className="p-3 rounded-xl bg-emerald-500/10 text-emerald-500 border border-emerald-500/20 shrink-0">
+                <Briefcase className="w-5 h-5" />
+              </div>
+              <div>
+                <p className="text-xl sm:text-2xl font-extrabold font-heading text-foreground">{experiencesCount}+</p>
+                <p className="text-[11px] font-medium text-muted-foreground">Work &amp; Org Roles</p>
+              </div>
+            </div>
+            <div className="glass-panel rounded-2xl border border-border p-5 flex items-center gap-4">
+              <div className="p-3 rounded-xl bg-amber-500/10 text-amber-500 border border-amber-500/20 shrink-0">
+                <Award className="w-5 h-5" />
+              </div>
+              <div>
+                <p className="text-xl sm:text-2xl font-extrabold font-heading text-foreground">{certsCount}+</p>
+                <p className="text-[11px] font-medium text-muted-foreground">Certifications &amp; Training</p>
+              </div>
+            </div>
+          </div>
+        </ScrollReveal>
       </section>
 
       {/* 2. SKILLS & EXPERTISE SECTION */}

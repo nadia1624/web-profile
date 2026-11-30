@@ -1,6 +1,8 @@
 import type { Metadata } from 'next';
 import { Inter, Outfit } from 'next/font/google';
 import './globals.css';
+import { getThemeSettings } from '@/actions/theme';
+import { buildThemeCss } from '@/lib/theme';
 
 // Premium Google Fonts
 const inter = Inter({
@@ -42,11 +44,14 @@ export const metadata: Metadata = {
   },
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
+  const themeSettings = await getThemeSettings();
+  const themeCss = buildThemeCss(themeSettings);
+
   return (
     <html
       lang="en"
@@ -54,12 +59,13 @@ export default function RootLayout({
       suppressHydrationWarning
     >
       <head>
+        <style id="custom-theme-vars" dangerouslySetInnerHTML={{ __html: themeCss }} />
         <script
           dangerouslySetInnerHTML={{
             __html: `
               (function() {
                 try {
-                  const theme = localStorage.getItem('theme') || 'dark';
+                  const theme = localStorage.getItem('theme') || '${themeSettings.defaultMode}';
                   if (theme === 'light') {
                     document.documentElement.classList.add('light');
                   } else {

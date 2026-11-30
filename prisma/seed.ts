@@ -20,7 +20,7 @@ async function main() {
   console.log('Seeding database with updated skills & tech stack...');
 
   // 1. Create Admin User with fixed ID
-  const passwordHash = await bcrypt.hash('NadiaAdmin2026!', 10);
+  const passwordHash = await bcrypt.hash('a!', 10);
   const admin = await prisma.adminUser.create({
     data: {
       id: 'admin-user-nadia-id',

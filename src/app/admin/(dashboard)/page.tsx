@@ -10,7 +10,11 @@ import {
   Plus, 
   User2,
   Settings,
-  Sparkles
+  Sparkles,
+  BarChart3,
+  Globe,
+  MonitorSmartphone,
+  Eye
 } from 'lucide-react';
 
 export const revalidate = 0; // Always fresh data
@@ -38,6 +42,67 @@ export default async function AdminDashboardPage() {
       select: { id: true, position: true, company: true, createdAt: true },
     }),
   ]);
+
+  // 3. Fetch visitor analytics safely
+  const now = new Date();
+  const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const sevenDaysAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
+
+  let totalViews = 0;
+  let viewsLast7Days = 0;
+  let viewsToday = 0;
+  let topPaths: { path: string; _count: { path: number } }[] = [];
+  let topLocations: { country: string | null; city: string | null; _count: { _all: number } }[] = [];
+  let topDevices: { device: string | null; _count: { _all: number } }[] = [];
+  let topReferrers: { referrer: string | null; _count: { _all: number } }[] = [];
+  let recentViews: { id: string; path: string; country: string | null; city: string | null; device: string | null; browser: string | null; referrer: string | null; createdAt: Date }[] = [];
+
+  try {
+    const [total, last7, today, paths, locations, devices, referrers, recent] = await Promise.all([
+      prisma.pageView.count(),
+      prisma.pageView.count({ where: { createdAt: { gte: sevenDaysAgo } } }),
+      prisma.pageView.count({ where: { createdAt: { gte: startOfToday } } }),
+      prisma.pageView.groupBy({
+        by: ['path'],
+        _count: { path: true },
+        orderBy: { _count: { path: 'desc' } },
+        take: 5,
+      }),
+      prisma.pageView.groupBy({
+        by: ['country', 'city'],
+        _count: { _all: true },
+        orderBy: { _count: { country: 'desc' } },
+        take: 5,
+      }),
+      prisma.pageView.groupBy({
+        by: ['device'],
+        _count: { _all: true },
+        orderBy: { _count: { device: 'desc' } },
+        take: 4,
+      }),
+      prisma.pageView.groupBy({
+        by: ['referrer'],
+        _count: { _all: true },
+        orderBy: { _count: { referrer: 'desc' } },
+        take: 5,
+      }),
+      prisma.pageView.findMany({
+        take: 6,
+        orderBy: { createdAt: 'desc' },
+      }),
+    ]);
+
+    totalViews = total;
+    viewsLast7Days = last7;
+    viewsToday = today;
+    topPaths = paths;
+    topLocations = locations;
+    topDevices = devices;
+    topReferrers = referrers;
+    recentViews = recent;
+  } catch {
+    // Fallback if PageView table has no data or is migrating
+  }
 
   const stats = [
     { name: 'Total Projects', value: projectsCount, icon: FolderKanban, href: '/admin/projects', color: 'text-purple-500 bg-purple-500/10 border-purple-500/20 light:bg-purple-50 light:text-purple-700' },
@@ -170,6 +235,170 @@ export default async function AdminDashboardPage() {
             </div>
           </div>
         </div>
+      </div>
+
+      {/* Visitor Analytics Section */}
+      <div className="space-y-6">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
+            <h2 className="text-lg font-bold font-heading text-foreground flex items-center gap-2">
+              <BarChart3 className="w-5 h-5 text-purple-500" />
+              Visitor Analytics
+            </h2>
+            <p className="text-xs text-muted-foreground mt-0.5">
+              Statistik kunjungan halaman publik, lokasi (via Vercel Geo), perangkat, dan sumber trafik.
+            </p>
+          </div>
+        </div>
+
+        {/* Summary Cards */}
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div className="glass-panel p-5 rounded-2xl border border-border flex items-center justify-between">
+            <div>
+              <span className="text-[10px] uppercase font-bold tracking-wider text-muted-foreground">Total Kunjungan</span>
+              <p className="text-2xl font-extrabold font-heading text-foreground mt-1">{totalViews}</p>
+            </div>
+            <div className="p-3 rounded-xl bg-purple-500/10 text-purple-500 border border-purple-500/20">
+              <Eye className="w-5 h-5" />
+            </div>
+          </div>
+          <div className="glass-panel p-5 rounded-2xl border border-border flex items-center justify-between">
+            <div>
+              <span className="text-[10px] uppercase font-bold tracking-wider text-muted-foreground">7 Hari Terakhir</span>
+              <p className="text-2xl font-extrabold font-heading text-foreground mt-1">{viewsLast7Days}</p>
+            </div>
+            <div className="p-3 rounded-xl bg-blue-500/10 text-blue-500 border border-blue-500/20">
+              <BarChart3 className="w-5 h-5" />
+            </div>
+          </div>
+          <div className="glass-panel p-5 rounded-2xl border border-border flex items-center justify-between">
+            <div>
+              <span className="text-[10px] uppercase font-bold tracking-wider text-muted-foreground">Hari Ini</span>
+              <p className="text-2xl font-extrabold font-heading text-foreground mt-1">{viewsToday}</p>
+            </div>
+            <div className="p-3 rounded-xl bg-emerald-500/10 text-emerald-500 border border-emerald-500/20">
+              <Globe className="w-5 h-5" />
+            </div>
+          </div>
+        </div>
+
+        {/* Breakdown Grid */}
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          {/* Top Pages */}
+          <div className="glass-panel p-6 rounded-2xl border border-border space-y-4">
+            <h3 className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
+              Halaman Populer
+            </h3>
+            {topPaths.length === 0 ? (
+              <p className="text-xs text-muted-foreground italic">Belum ada data kunjungan.</p>
+            ) : (
+              <div className="space-y-2.5">
+                {topPaths.map((item) => (
+                  <div key={item.path} className="flex items-center justify-between text-xs py-2 px-3 rounded-xl bg-secondary/40 border border-border">
+                    <span className="font-mono text-foreground truncate mr-3">{item.path}</span>
+                    <span className="font-bold text-purple-500 shrink-0">{item._count.path}</span>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* Top Locations */}
+          <div className="glass-panel p-6 rounded-2xl border border-border space-y-4">
+            <h3 className="text-xs font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
+              <Globe className="w-3.5 h-3.5 text-purple-500" />
+              Lokasi Pengunjung
+            </h3>
+            {topLocations.length === 0 ? (
+              <p className="text-xs text-muted-foreground italic">Belum ada data lokasi.</p>
+            ) : (
+              <div className="space-y-2.5">
+                {topLocations.map((loc, idx) => {
+                  const label = [loc.city, loc.country].filter(Boolean).join(', ') || 'Local / Unknown';
+                  return (
+                    <div key={`${label}-${idx}`} className="flex items-center justify-between text-xs py-2 px-3 rounded-xl bg-secondary/40 border border-border">
+                      <span className="text-foreground truncate mr-3">{label}</span>
+                      <span className="font-bold text-purple-500 shrink-0">{loc._count._all}</span>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+
+          {/* Devices & Referrers */}
+          <div className="glass-panel p-6 rounded-2xl border border-border space-y-4">
+            <h3 className="text-xs font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
+              <MonitorSmartphone className="w-3.5 h-3.5 text-purple-500" />
+              Perangkat &amp; Sumber
+            </h3>
+            {topDevices.length === 0 && topReferrers.length === 0 ? (
+              <p className="text-xs text-muted-foreground italic">Belum ada data perangkat.</p>
+            ) : (
+              <div className="space-y-3">
+                <div className="flex flex-wrap gap-2">
+                  {topDevices.map((d, idx) => (
+                    <span key={`${d.device}-${idx}`} className="text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-secondary/60 border border-border text-foreground">
+                      {d.device || 'Unknown'}: <span className="text-purple-500">{d._count._all}</span>
+                    </span>
+                  ))}
+                </div>
+                <div className="space-y-2 pt-2 border-t border-border">
+                  {topReferrers.map((r, idx) => (
+                    <div key={`${r.referrer}-${idx}`} className="flex items-center justify-between text-xs">
+                      <span className="text-muted-foreground truncate mr-3">{r.referrer || 'Direct'}</span>
+                      <span className="font-bold text-foreground shrink-0">{r._count._all}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* Recent Visits */}
+        {recentViews.length > 0 && (
+          <div className="glass-panel p-6 rounded-2xl border border-border space-y-4">
+            <h3 className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
+              Kunjungan Terbaru
+            </h3>
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs">
+                <thead>
+                  <tr className="border-b border-border text-[10px] uppercase tracking-wider text-muted-foreground">
+                    <th className="pb-2.5 pr-4">Halaman</th>
+                    <th className="pb-2.5 pr-4">Lokasi</th>
+                    <th className="pb-2.5 pr-4">Perangkat</th>
+                    <th className="pb-2.5 pr-4">Sumber</th>
+                    <th className="pb-2.5">Waktu</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-border">
+                  {recentViews.map((v) => (
+                    <tr key={v.id}>
+                      <td className="py-2.5 pr-4 font-mono text-foreground">{v.path}</td>
+                      <td className="py-2.5 pr-4 text-muted-foreground">
+                        {[v.city, v.country].filter(Boolean).join(', ') || 'Local / Unknown'}
+                      </td>
+                      <td className="py-2.5 pr-4 text-muted-foreground">
+                        {[v.device, v.browser].filter(Boolean).join(' • ') || '-'}
+                      </td>
+                      <td className="py-2.5 pr-4 text-muted-foreground">{v.referrer || 'Direct'}</td>
+                      <td className="py-2.5 text-muted-foreground whitespace-nowrap">
+                        {new Date(v.createdAt).toLocaleString('id-ID', {
+                          month: 'short',
+                          day: 'numeric',
+                          hour: '2-digit',
+                          minute: '2-digit',
+                        })}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );

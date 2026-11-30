@@ -21,6 +21,8 @@ interface ProfileProps {
   githubUrl?: string | null;
   instagramUrl?: string | null;
   cvUrl?: string | null;
+  isAvailableForWork?: boolean;
+  availabilityText?: string | null;
 }
 
 interface ProfileFormProps {
@@ -43,6 +45,8 @@ export default function ProfileForm({ profile }: ProfileFormProps) {
     linkedinUrl: profile?.linkedinUrl || '',
     githubUrl: profile?.githubUrl || '',
     instagramUrl: profile?.instagramUrl || '',
+    isAvailableForWork: profile?.isAvailableForWork ?? true,
+    availabilityText: profile?.availabilityText || 'Open for System Analyst & Web Dev Roles',
   });
 
   // Media states
@@ -289,6 +293,47 @@ export default function ProfileForm({ profile }: ProfileFormProps) {
                 onChange={handleInputChange}
                 className="w-full bg-zinc-900/50 border border-zinc-800 focus:border-purple-500 focus:ring-1 focus:ring-purple-500 rounded-xl px-4 py-3 text-sm text-white outline-none resize-none"
               />
+            </div>
+
+            {/* Availability Status Badge */}
+            <div className="pt-4 border-t border-zinc-800/80 space-y-4">
+              <div className="flex items-center justify-between gap-4">
+                <div>
+                  <label className="text-[10px] font-bold uppercase tracking-wider text-zinc-400 block">
+                    Availability Status Badge (Hero)
+                  </label>
+                  <p className="text-xs text-zinc-500 mt-0.5">
+                    Tampilkan badge status ketersediaan kerja di halaman utama.
+                  </p>
+                </div>
+                <label className="inline-flex items-center gap-2 cursor-pointer text-xs font-semibold text-zinc-300">
+                  <input
+                    type="checkbox"
+                    checked={formData.isAvailableForWork}
+                    onChange={(e) =>
+                      setFormData((prev) => ({ ...prev, isAvailableForWork: e.target.checked }))
+                    }
+                    className="w-4 h-4 accent-purple-600 rounded cursor-pointer"
+                  />
+                  Aktifkan
+                </label>
+              </div>
+
+              {formData.isAvailableForWork && (
+                <div className="flex flex-col gap-2">
+                  <label className="text-[10px] font-bold uppercase tracking-wider text-zinc-400">
+                    Teks Badge Ketersediaan
+                  </label>
+                  <input
+                    type="text"
+                    name="availabilityText"
+                    value={formData.availabilityText}
+                    onChange={handleInputChange}
+                    placeholder="Open for System Analyst & Web Dev Roles"
+                    className="w-full bg-zinc-900/50 border border-zinc-800 focus:border-purple-500 focus:ring-1 focus:ring-purple-500 rounded-xl px-4 py-2.5 text-sm text-white outline-none"
+                  />
+                </div>
+              )}
             </div>
           </div>
 

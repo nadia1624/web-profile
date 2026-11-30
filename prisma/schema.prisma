@@ -28,9 +28,11 @@ model Profile {
   location     String?
   linkedinUrl  String?
   githubUrl    String?
-  instagramUrl String?
-  cvUrl        String?
-  createdAt    DateTime @default(now())
+  instagramUrl       String?
+  cvUrl              String?
+  isAvailableForWork Boolean  @default(true)
+  availabilityText   String   @default("Open for System Analyst & Web Dev Roles")
+  createdAt          DateTime @default(now())
   updatedAt    DateTime @updatedAt
 }
 
@@ -170,4 +172,26 @@ model CaseStudy {
   updatedAt    DateTime  @updatedAt
 
   project      Project   @relation(fields: [projectId], references: [id], onDelete: Cascade)
+}
+
+model SiteSettings {
+  id             String   @id @default("default")
+  primaryColor   String   @default("#8b5cf6")
+  secondaryColor String   @default("#ec4899")
+  defaultMode    String   @default("dark")
+  updatedAt      DateTime @updatedAt
+}
+
+model PageView {
+  id        String   @id @default(uuid())
+  path      String
+  country   String?
+  city      String?
+  device    String?
+  browser   String?
+  referrer  String?
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([path])
 }

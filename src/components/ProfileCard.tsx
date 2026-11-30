@@ -34,7 +34,12 @@ export default function ProfileCard({
       <div className="relative rounded-[32px] overflow-hidden border border-purple-500/20 light:border-purple-300/60 bg-card/80 light:bg-white/95 backdrop-blur-2xl p-4 shadow-2xl shadow-purple-950/20 light:shadow-purple-200/50 transition-all duration-500 group-hover:border-purple-500/40">
         
         {/* Photo Container Frame */}
-        <div className="relative w-full aspect-[4/5] rounded-[24px] overflow-hidden bg-secondary border border-border group/img">
+        <div
+          onClick={() => enableZoom && setIsZoomed(true)}
+          className={`relative w-full aspect-[4/5] rounded-[24px] overflow-hidden bg-secondary border border-border group/img ${
+            enableZoom ? 'cursor-zoom-in' : ''
+          }`}
+        >
           <Image
             src={photo}
             alt={name}
